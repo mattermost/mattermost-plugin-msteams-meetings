@@ -73,7 +73,12 @@ func (p *Plugin) connectUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if _, _, _, _, err = p.ParseState(state); err != nil {
-		http.Error(w, "OAuth state expired or missing, please run the connect command again", http.StatusBadRequest)
+		if state != "" {
+			if delErr := p.DeleteState(getOAuthUserStateKey(userID)); delErr != nil {
+				p.API.LogError("connectUser, failed to delete invalid user state", "UserID", userID, "Error", delErr.Error())
+			}
+		}
+		http.Error(w, "OAuth state expired or missing, please try again", http.StatusBadRequest)
 		return
 	}
 
@@ -122,7 +127,7 @@ func (p *Plugin) completeUserOAuth(w http.ResponseWriter, r *http.Request) {
 
 	if storedState == "" {
 		p.API.LogError("completeUserOAuth, expired or missing stored state")
-		http.Error(w, "OAuth state expired or missing, please run the connect command again", http.StatusBadRequest)
+		http.Error(w, "OAuth state expired or missing, please try again", http.StatusBadRequest)
 		return
 	}
 
