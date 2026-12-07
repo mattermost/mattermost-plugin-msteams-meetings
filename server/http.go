@@ -74,7 +74,7 @@ func (p *Plugin) connectUser(w http.ResponseWriter, r *http.Request) {
 
 	if _, _, _, _, err = p.ParseState(state); err != nil {
 		if state != "" {
-			if delErr := p.DeleteState(getOAuthUserStateKey(userID)); delErr != nil {
+			if delErr := p.DeleteStateIfEqual(getOAuthUserStateKey(userID), state); delErr != nil {
 				p.API.LogError("connectUser, failed to delete invalid user state", "UserID", userID, "Error", delErr.Error())
 			}
 		}

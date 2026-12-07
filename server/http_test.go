@@ -131,6 +131,33 @@ func TestConnectUser(t *testing.T) {
 			},
 		},
 		{
+			name:                "Successful OAuth Redirect, GCC High tenant",
+			userID:              "testUserID",
+			channelID:           "testChannelID",
+			expectedStatus:      http.StatusFound,
+			expectedBody:        "<a href=\"https://login.microsoftonline.us/testOAuth2Authority/oauth2/v2.0/authorize?access_type=offline&amp;client_id=testOAuth2ClientID&amp;redirect_uri=testSiteURL%2Fplugins%2Fcom.mattermost.msteamsmeetings%2Foauth2%2Fcomplete&amp;response_type=code&amp;scope=offline_access+OnlineMeetings.ReadWrite&amp;state=" + wellFormedOAuthState("testUserID", "testChannelID", true) + "\">Found</a>.\n\n",
+			redirectExpected:    true,
+			expectedRedirectURL: "https://login.microsoftonline.us/testOAuth2Authority/oauth2/v2.0/authorize?access_type=offline&client_id=testOAuth2ClientID&redirect_uri=testSiteURL%2Fplugins%2Fcom.mattermost.msteamsmeetings%2Foauth2%2Fcomplete&response_type=code&scope=offline_access+OnlineMeetings.ReadWrite&state=" + wellFormedOAuthState("testUserID", "testChannelID", true),
+			setup: func() {
+				p.setConfiguration(&configuration{
+					OAuth2TenantType:   TenantTypeGCCHigh,
+					OAuth2ClientID:     "testOAuth2ClientID",
+					OAuth2ClientSecret: "testOAuth2ClientSecret",
+					OAuth2Authority:    "testOAuth2Authority",
+				})
+
+				testSiteURL := "testSiteURL"
+				api.On("GetConfig").Return(&model.Config{
+					ServiceSettings: model.ServiceSettings{
+						SiteURL: &testSiteURL,
+					},
+				})
+
+				mockState := wellFormedOAuthState("testUserID", "testChannelID", true)
+				api.On("KVGet", getOAuthUserStateKey("testUserID")).Return([]byte(mockState), nil)
+			},
+		},
+		{
 			name:           "Legacy predictable stored state is not handed out",
 			userID:         "testUserID",
 			channelID:      "testChannelID",
@@ -151,7 +178,7 @@ func TestConnectUser(t *testing.T) {
 
 				legacyState := predictableOAuthState("testUserID", "testChannelID", true)
 				api.On("KVGet", getOAuthUserStateKey("testUserID")).Return([]byte(legacyState), nil)
-				api.On("KVDelete", getOAuthUserStateKey("testUserID")).Return(nil).Once()
+				api.On("KVCompareAndDelete", getOAuthUserStateKey("testUserID"), []byte(legacyState)).Return(true, nil).Once()
 				allowAnyLogs(api)
 			},
 		},

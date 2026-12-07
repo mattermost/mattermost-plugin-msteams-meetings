@@ -55,6 +55,14 @@ func (p *Plugin) DeleteState(key string) error {
 	return nil
 }
 
+func (p *Plugin) DeleteStateIfEqual(key, state string) error {
+	_, appErr := p.API.KVCompareAndDelete(key, []byte(state))
+	if appErr != nil {
+		return appErr
+	}
+	return nil
+}
+
 func (p *Plugin) ParseState(state string) (key, userID, channelID string, justConnect bool, err error) {
 	stateComponents := strings.Split(state, "_")
 

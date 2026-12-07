@@ -247,6 +247,40 @@ func TestDeleteState(t *testing.T) {
 	}
 }
 
+func TestDeleteStateIfEqual(t *testing.T) {
+	testCases := []struct {
+		name        string
+		returnError *model.AppError
+		expectError bool
+	}{
+		{
+			name:        "Error occurred while deleting state",
+			returnError: &model.AppError{Message: "error occurred while deleting state"},
+			expectError: true,
+		},
+		{
+			name: "Delete state successful",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			mockAPI := &plugintest.API{}
+			p := SetupMockPlugin(mockAPI, nil, nil)
+
+			mockAPI.On("KVCompareAndDelete", "mockKey", []byte("mockState")).Return(tc.returnError == nil, tc.returnError)
+
+			err := p.DeleteStateIfEqual("mockKey", "mockState")
+			if tc.expectError {
+				require.EqualError(t, err, "error occurred while deleting state")
+			} else {
+				require.NoError(t, err)
+			}
+			mockAPI.AssertExpectations(t)
+		})
+	}
+}
+
 func TestParseState(t *testing.T) {
 	testCases := []struct {
 		name                string
